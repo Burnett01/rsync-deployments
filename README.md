@@ -10,9 +10,9 @@ This cross-platform GitHub Action deploys files in [`path`](#inputs) (relative t
 
 Use this action in a CD workflow which leaves deployable code in `GITHUB_WORKSPACE`, such [actions/checkout](https://github.com/actions/checkout).
 
-The base-image of this action is very small and based on **Alpine 3.24.4** (no cache) which results in fast deployments.
+The base-image of this action is very small and based on **Alpine 3.25.0** (no cache) which results in fast deployments.
 
-Alpine version: [3.24.4](https://alpinelinux.org/posts/alpine-3.21.10-3.22.8-3.23.8-3.24.4-released/)
+Alpine version: [3.25.0](https://alpinelinux.org/posts/alpine-3.25.0-released/)
 Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2)
 
 ## Current Version: v9 (9.0.4)
