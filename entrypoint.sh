@@ -6,7 +6,7 @@ LOG_LEVEL="${INPUT_LOGLEVEL:-ERROR}"
 
 if [ "${INPUT_DEBUG:-false}" = "true" ]; then
     set -x
-    LOG_LEVEL=""
+    LOG_LEVEL="DEBUG"
 fi
 
 if [ -z "$(echo "$INPUT_REMOTE_PATH" | awk '{$1=$1};1')" ]; then
