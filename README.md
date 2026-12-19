@@ -58,7 +58,9 @@ jobs:
 
 ## Inputs
 
-- `debug`* - Whether to enable debug output. ("true" / "false") - Default: "false"
+- `debug` - Whether to enable debug output. ("true" / "false"). If enabled, log_level is set to "DEBUG". - Default: "false"
+
+- `log_level` - Sets the ssh log-level that is passed via the rsh switch. ("INFO", "ERROR", "FATAL", [more](https://linux.die.net/man/5/ssh_config)) - Default: "ERROR"
 
 - `switches`* - The first is for any initial/required rsync flags, eg: `-avzr --delete`
 
