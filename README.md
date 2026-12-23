@@ -15,18 +15,20 @@ The base-image of this action is very small and based on **Alpine 3.25.0** (no c
 Alpine version: [3.25.0](https://alpinelinux.org/posts/alpine-3.25.0-released/)
 Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2)
 
-## Current Version: v9 (9.0.4)
+## Current Version: v10 (10.0.0)
 
 ### Release channels:
 
 | Version | Purpose          | Immutable  | 
 | ------- | ------------------ | ------------------ |
-| ``@v9`` (recommended, LTS)  |  latest MAJOR (pointer to 9.MINOR.PATCH) | no |
-| ``@9.0.4``  | latest MAJOR+MINOR+PATCH | yes |
-| ``@v8`` (ESU)  | previous MAJOR (pointer to 8.MINOR.PATCH) | no |
-| ``@8.0.5``  | previous MAJOR+MINOR+PATCH | yes |
+| ``@v10`` (recommended, LTS)  |  latest MAJOR (pointer to 10.MINOR.PATCH) | no |
+| ``@10.0.0``  | latest MAJOR+MINOR+PATCH | yes |
+| ``@v9`` | previous MAJOR (pointer to 9.MINOR.PATCH) | no |
+| ``@9.0.4``  | previous MAJOR+MINOR+PATCH | yes |
+| ``@v8`` (ESU)  | ESU MAJOR (pointer to 8.MINOR.PATCH) | no |
+| ``@8.0.5``  | ESU MAJOR+MINOR+PATCH | yes |
 
-You can also use ``@latest`` which always points to the latest MAJOR (currently ``v9``).
+You can also use ``@latest`` which always points to the latest MAJOR (currently ``v10``).
 
 Check [SECURITY.md](SECURITY.md) for support cycles.
 ---
@@ -45,7 +47,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         switches: -avzr --delete
         path: src/
@@ -115,7 +117,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         switches: -avzr --delete
         path: src/
@@ -135,7 +137,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         switches: -avzr --delete --exclude="" --include="" --filter=""
         [...redacted...]
@@ -150,7 +152,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         [...redacted...]
         remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
@@ -184,7 +186,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         [...redacted...]
         known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}
@@ -211,7 +213,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         [...redacted...]
         legacy_allow_rsa_hostkeys: "true"
@@ -314,6 +316,12 @@ sudo apk add rsync
 ---
 
 ## Versions
+
+## Version 9.0.4
+
+Check here: 
+
+- https://github.com/Burnett01/rsync-deployments/tree/9.0.4  (alpine 3.24.4)
 
 ## Version 9.0.3
 

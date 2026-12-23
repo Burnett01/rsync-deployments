@@ -10,11 +10,12 @@ The following versions are currently being supported with security updates:
 
 | Version | Supported          | Rsync version          | Alpine version          | Support Until  |
 | ------- | ------------------ | ------------------ | ------------------ | ------------------ | 
-| (``v9``) 9.0.4  | :white_check_mark: | >= 3.5.2-r1 | 3.24.4 | LTS (2028-*) |
-| 9.0.3  | :white_check_mark: | >= 3.5.1-r0 | 3.24.3 | LTS (Jan, 8th 2028) |
-| 9.0.2  | :white_check_mark: | >= 3.5.1-r0 | 3.24.2 | LTS (Jan, 8th 2028) |
-| 9.0.1  | :white_check_mark: | >= 3.5.0-r0 | 3.24.1 | LTS (Jan, 8th 2028) |
-| 9.0.0  | :white_check_mark: | >= 3.4.3-r1 | 3.24.1 | LTS (Jan, 8th 2028) |
+| (``v10``) 10.0.0  | :white_check_mark: | >= 3.5.2-r1 | 3.25.0 | LTS Dec, 30th 2029 |
+| (``v9``) 9.0.4  | :white_check_mark: | >= 3.5.2-r1 | 3.24.4 | Jan, 8th 2028 |
+| 9.0.3  | :white_check_mark: | >= 3.5.1-r0 | 3.24.3 | Jan, 8th 2028 |
+| 9.0.2  | :white_check_mark: | >= 3.5.1-r0 | 3.24.2 | Jan, 8th 2028 |
+| 9.0.1  | :white_check_mark: | >= 3.5.0-r0 | 3.24.1 | Jan, 8th 2028 |
+| 9.0.0  | ⚠️ DEPRECATED | >= 3.4.3-r1 | 3.24.1 | Apr, 1st 2027 |
 | (``v8``) 8.0.5  | ⚠️ ESU | >= 3.4.1-r1 | 3.23.4 | Apr, 1st 2027 ([esu notice](https://github.com/Burnett01/rsync-deployments/discussions/120)) |
 | 8.0.4  | :x: EOL | >= 3.4.1-r1 | 3.23.3 | † Dec, 6th 2026 ([eol notice](https://github.com/Burnett01/rsync-deployments/discussions/120)) |
 | 8.0.3  | :x: EOL | >= 3.4.1-r1 | 3.23.2 | † Dec, 6th 2026 ([eol notice](https://github.com/Burnett01/rsync-deployments/discussions/120)) |
@@ -34,11 +35,11 @@ The following versions are currently being supported with security updates:
 
 ### Terminology
 
+DEPRECATED = Close to EOL (support/no updates)
+
 EOL = End of life (no support/no updates)
 
-ESU = Close to EOL (support/updates)
-
-DEPRECATED = Close to EOL (support/no updates)
+ESU = Extended support (support/updates)
 
 ## Release cycles
 
