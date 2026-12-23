@@ -10,23 +10,25 @@ This cross-platform GitHub Action deploys files in [`path`](#inputs) (relative t
 
 Use this action in a CD workflow which leaves deployable code in `GITHUB_WORKSPACE`, such [actions/checkout](https://github.com/actions/checkout).
 
-The base-image of this action is very small and based on **Alpine 3.24.4** (no cache) which results in fast deployments.
+The base-image of this action is very small and based on **Alpine 3.25.0** (no cache) which results in fast deployments.
 
-Alpine version: [3.24.4](https://alpinelinux.org/posts/alpine-3.21.10-3.22.8-3.23.8-3.24.4-released/)
+Alpine version: [3.25.0](https://alpinelinux.org/posts/alpine-3.25.0-released/)
 Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2)
 
-## Current Version: v9 (9.0.4)
+## Current Version: v10 (10.0.0)
 
 ### Release channels:
 
 | Version | Purpose          | Immutable  | 
 | ------- | ------------------ | ------------------ |
-| ``@v9`` (recommended, LTS)  |  latest MAJOR (pointer to 9.MINOR.PATCH) | no |
-| ``@9.0.4``  | latest MAJOR+MINOR+PATCH | yes |
-| ``@v8`` (ESU)  | previous MAJOR (pointer to 8.MINOR.PATCH) | no |
-| ``@8.0.5``  | previous MAJOR+MINOR+PATCH | yes |
+| ``@v10`` (recommended, LTS)  |  latest MAJOR (pointer to 10.MINOR.PATCH) | no |
+| ``@10.0.0``  | latest MAJOR+MINOR+PATCH | yes |
+| ``@v9`` | previous MAJOR (pointer to 9.MINOR.PATCH) | no |
+| ``@9.0.4``  | previous MAJOR+MINOR+PATCH | yes |
+| ``@v8`` (ESU)  | ESU MAJOR (pointer to 8.MINOR.PATCH) | no |
+| ``@8.0.5``  | ESU MAJOR+MINOR+PATCH | yes |
 
-You can also use ``@latest`` which always points to the latest MAJOR (currently ``v9``).
+You can also use ``@latest`` which always points to the latest MAJOR (currently ``v10``).
 
 Check [SECURITY.md](SECURITY.md) for support cycles.
 ---
@@ -45,7 +47,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         switches: -avzr --delete
         path: src/
@@ -58,13 +60,17 @@ jobs:
 
 ## Inputs
 
-- `debug`* - Whether to enable debug output. ("true" / "false") - Default: "false"
+- `debug` - Whether to enable debug output. ("true" / "false"). If enabled, log_level is set to "DEBUG". - Default: "false"
+
+- `log_level` - Sets the ssh log-level that is passed via the rsh switch. ("INFO", "ERROR", "FATAL", [more](https://linux.die.net/man/5/ssh_config)) - Default: "ERROR"
 
 - `switches`* - The first is for any initial/required rsync flags, eg: `-avzr --delete`
 
-- `rsh` - Remote shell commands
+- `rsh` - Custom remote shell SSH parameters via Rsync.
 
-- `strict_hostkeys_checking` - Enables support for strict hostkeys (fingerprint) checking. ("true" / "false") - Default: "false"
+- `strict_hostkeys_checking` - Enables support for strict hostkeys (fingerprint) checking. ("true" / "false") - Default: "false" - **DEPRECATED (use 'known_hosts')!**
+
+- `known_hosts` - Trusted host keys of the remote server, one per line (pinning). Enables strict hostkeys checking. Takes precedence over `strict_hostkeys_checking` - Default: "" - [See guide](#pinning-trusted-host-keys-known_hosts)
 
 - `legacy_allow_rsa_hostkeys` - Enables support for legacy RSA host keys on OpenSSH 8.8+. ("true" / "false") - Default: "false"
 
@@ -111,7 +117,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         switches: -avzr --delete
         path: src/
@@ -122,7 +128,7 @@ jobs:
         remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
 ```
 
-Advanced (with filters etc):
+Advanced (with filters etc) use ``switches``:
 
 ```yml
 jobs:
@@ -131,15 +137,10 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
         switches: -avzr --delete --exclude="" --include="" --filter=""
-        path: src/
-        remote_path: ${{ secrets.REMOTE_PATH }} # ex: /var/www/html/
-        remote_host: ${{ secrets.REMOTE_HOST }} # ex: example.com
-        remote_port: ${{ secrets.REMOTE_PORT }} # ex: 22
-        remote_user: ${{ secrets.REMOTE_USER }} # ex: ubuntu
-        remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
+        [...redacted...]
 ```
 
 If your private key is passphrase protected you should use:
@@ -151,21 +152,56 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
-        switches: -avzr --delete
-        path: src/
-        remote_path: ${{ secrets.REMOTE_PATH }} # ex: /var/www/html/
-        remote_host: ${{ secrets.REMOTE_HOST }} # ex: example.com
-        remote_port: ${{ secrets.REMOTE_PORT }} # ex: 22
-        remote_user: ${{ secrets.REMOTE_USER }} # ex: ubuntu
+        [...redacted...]
         remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
         remote_key_pass: ${{ secrets.REMOTE_PRIVATE_KEY_PASS }}
 ```
 
 ---
 
-#### Legacy RSA Hostkeys support for OpenSSH Servers >= 8.8+
+## Pinning trusted host keys (known_hosts)
+
+By default the action accepts any host key the server presents. With ``strict_hostkeys_checking: "true"`` (deprecated)
+the key is fetched via `ssh-keyscan` right before the deployment, which only protects against
+the key changing during the run, not against a server that is already spoofed at that moment.
+
+To actually verify the server, pass its host key(s) via ``known_hosts``. The action then enables strict checking and skips `ssh-keyscan`. If the server presents
+a different key, the deployment fails.
+
+Get the public host key on the server itself (not over the network):
+
+```sh
+cat /etc/ssh/ssh_host_ed25519_key.pub
+# ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@server
+```
+
+Store the output in a secret (e.g. `REMOTE_HOST_KEYS`) and pass it to the action:
+
+```yml
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: rsync deployments
+      uses: burnett01/rsync-deployments@v10
+      with:
+        [...redacted...]
+        known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}
+```
+
+Accepted formats, one entry per line (blank lines and lines starting with `#` are ignored):
+
+- Bare key, e.g. `ssh-ed25519 AAAAC3...`. It is bound to `remote_host` (and `remote_port`, if not 22) automatically.
+- Full known_hosts line, e.g. `example.com ssh-ed25519 AAAAC3...` or a hashed `|1|...` line. Used as is, so the host part must match `remote_host`.
+
+Multiple keys (e.g. ed25519 and ecdsa) can be listed on separate lines.
+
+---
+
+## Legacy RSA Hostkeys support for OpenSSH Servers >= 8.8+
 
 If your remote OpenSSH Server still uses RSA hostkeys, then you have to
 manually enable legacy support for this by using ``legacy_allow_rsa_hostkeys: "true"``.
@@ -177,23 +213,17 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v9
+      uses: burnett01/rsync-deployments@v10
       with:
-        switches: -avzr --delete
+        [...redacted...]
         legacy_allow_rsa_hostkeys: "true"
-        path: src/
-        remote_path: ${{ secrets.REMOTE_PATH }} # ex: /var/www/html/
-        remote_host: ${{ secrets.REMOTE_HOST }} # ex: example.com
-        remote_port: ${{ secrets.REMOTE_PORT }} # ex: 22
-        remote_user: ${{ secrets.REMOTE_USER }} # ex: ubuntu
-        remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
 ```
 
 See [#49](https://github.com/Burnett01/rsync-deployments/issues/49) and [#24](https://github.com/Burnett01/rsync-deployments/issues/24) for more information.
 
 **Note:** Only use this if necessary. It's recommended to upgrade your remote OpenSSH server instead.
 
---
+---
 
 ## Advanced Rsync switches/flags/options
 
@@ -286,6 +316,12 @@ sudo apk add rsync
 ---
 
 ## Versions
+
+## Version 9.0.4
+
+Check here: 
+
+- https://github.com/Burnett01/rsync-deployments/tree/9.0.4  (alpine 3.24.4)
 
 ## Version 9.0.3
 
