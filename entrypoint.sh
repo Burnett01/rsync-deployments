@@ -2,6 +2,8 @@
 
 set -eu
 
+echo "::warning title=ESU-WARNING::Version 8.0.5 has been on support and will be EOL on Apr, 1st 2027! Use v10 or v9! See esu notice https://github.com/Burnett01/rsync-deployments/security/policy"
+
 if [ "${INPUT_DEBUG:-false}" = "true" ]; then
     set -x
 fi
