@@ -1,5 +1,0 @@
-#!/bin/sh
-
-set -eu
-
-echo "$@" >> "$HOME/.ssh/known_hosts"
