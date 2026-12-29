@@ -2,18 +2,23 @@
 
 set -eu
 
-if [ -z "$(echo "$INPUT_REMOTE_PATH" | awk '{$1=$1};1')" ]; then
-    echo "The remote_path can not be empty. see: github.com/Burnett01/rsync-deployments/issues/44"
-    exit 1
-fi
+# Validate action parameters.
+source params-validate
+
+# Isolate creds from child processes.
+export -n INPUT_REMOTE_KEY INPUT_REMOTE_KEY_PASS
 
 # Initialize SSH and known hosts.
 source ssh-init
 source hosts-init
 
+# Trap to always cleanup on exit.
+trap 'source agent-cleanup "$?"' EXIT
+
 # Start the SSH agent and load key.
 source agent-start "$GITHUB_ACTION"
 echo "$INPUT_REMOTE_KEY" | SSH_PASS="$INPUT_REMOTE_KEY_PASS" agent-add
+unset INPUT_REMOTE_KEY INPUT_REMOTE_KEY_PASS
 
 # Set Log Level.
 LOG_LEVEL="${INPUT_LOG_LEVEL:-ERROR}"
@@ -36,7 +41,7 @@ if [ -z "${INPUT_KNOWN_HOSTS:-}" ] && [ "${INPUT_STRICT_HOSTKEYS_CHECKING:-false
 
     STRICT_HOSTKEYS_CHECKING="-o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes"
 
-    key="$(ssh-keyscan -p "$INPUT_REMOTE_PORT" "$INPUT_REMOTE_HOST" 2>/dev/null | sed '/^#/d')" || key=""
+    key="$(ssh-keyscan -p "$INPUT_REMOTE_PORT" "$REMOTE_HOST" 2>/dev/null | sed '/^#/d')" || key=""
     if [ -n "$key" ]; then
         # fingerprint verification
         echo "$key" | ssh-keygen -lf -
@@ -51,9 +56,9 @@ elif [ -n "${INPUT_KNOWN_HOSTS:-}" ]; then
     STRICT_HOSTKEYS_CHECKING="-o UserKnownHostsFile=$HOME/.ssh/known_hosts -o StrictHostKeyChecking=yes"
 
     if [ "$INPUT_REMOTE_PORT" = "22" ]; then
-        host_pattern="$INPUT_REMOTE_HOST"
+        host_pattern="$REMOTE_HOST"
     else
-        host_pattern="[$INPUT_REMOTE_HOST]:$INPUT_REMOTE_PORT"
+        host_pattern="[$REMOTE_HOST]:$INPUT_REMOTE_PORT"
     fi
 
     printf '%s\n' "$INPUT_KNOWN_HOSTS" | tr -d '\r' | while IFS= read -r line; do
@@ -76,10 +81,4 @@ LOCAL_PATH="$GITHUB_WORKSPACE/$INPUT_PATH"
 DSN="$INPUT_REMOTE_USER@$INPUT_REMOTE_HOST"
 
 # Deploy.
-sh -c "rsync $INPUT_SWITCHES -e '$RSH' $LOCAL_PATH $DSN:$INPUT_REMOTE_PATH"
-
-# Clean up.
-source agent-stop "$GITHUB_ACTION"
-source hosts-clear
-
-exit 0
+rsync-shim "$RSH" "$LOCAL_PATH" "$DSN:$INPUT_REMOTE_PATH"

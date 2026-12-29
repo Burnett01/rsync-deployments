@@ -1,0 +1,17 @@
+#!/bin/sh
+
+# Sourced by the EXIT trap with the original exit status.
+status=$1
+cleanup_status=0
+
+# Startup may have failed before the agent supplied a PID.
+if [ -n "${SSH_AGENT_PID:-}" ]; then
+    ( source agent-stop "$GITHUB_ACTION" ) || cleanup_status=$?
+fi
+( source hosts-clear ) || cleanup_status=$?
+
+# A cleanup error must not mask a deployment error.
+if [ "$status" -ne 0 ]; then
+    exit "$status"
+fi
+exit "$cleanup_status"

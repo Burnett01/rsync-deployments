@@ -2,9 +2,9 @@
 
 set -eu
 
-if [ ! -z "$SSH_AGENT_PID" ]; then
+if [ -n "${SSH_AGENT_PID:-}" ]; then
 	# Here, the environment is set already, just kill the script.
-	eval $(ssh-agent -k) >/dev/null
+	ssh-agent -k >/dev/null
 	exit $?
 else
 	# The env isn't set, construct the file path.
@@ -28,7 +28,7 @@ else
 
 
 		rmdir "$STORE_PATH"
-		eval $(ssh-agent -k) >/dev/null
+		ssh-agent -k >/dev/null
 		exit $?
 	else
 		echo "SSH_AGENT_PID not set, $STORE_PATH/id doesn't exist!" >&2

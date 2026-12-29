@@ -3,10 +3,10 @@ description: 'GitHub Action for deploying code via rsync over ssh securely - use
 author: 'Burnett01'
 inputs:
   switches:
-    description: 'The switches'
+    description: 'For trusted rsync options. Never pass untrusted event data.'
     required: true
   rsh:
-    description: 'The remote shell argument'
+    description: 'For trusted SSH options. Never pass untrusted event data.'
     required: false
     default: ''
   legacy_allow_rsa_hostkeys:

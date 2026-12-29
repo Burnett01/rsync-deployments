@@ -1,0 +1,37 @@
+#!/bin/sh
+
+case "$INPUT_REMOTE_PATH" in
+    *[![:space:]]*) ;;
+    *)
+        echo "The remote_path can not be empty. see: github.com/Burnett01/rsync-deployments/issues/44"
+        exit 1
+        ;;
+esac
+
+case "$INPUT_REMOTE_PORT" in
+    ''|*[!0-9]*|??????*) echo "Invalid remote_port" >&2; exit 1 ;;
+esac
+if [ "$INPUT_REMOTE_PORT" -lt 1 ] || [ "$INPUT_REMOTE_PORT" -gt 65535 ]; then
+    echo "Invalid remote_port" >&2
+    exit 1
+fi
+
+REMOTE_HOST=$INPUT_REMOTE_HOST
+case "$INPUT_REMOTE_HOST" in
+    \[*:*\])
+        REMOTE_HOST=${INPUT_REMOTE_HOST#\[}
+        REMOTE_HOST=${REMOTE_HOST%\]}
+        case "$REMOTE_HOST" in
+            *[!a-fA-F0-9:.]*) echo "Invalid remote_host" >&2; exit 1 ;;
+        esac
+        ;;
+    ''|-*|*[!a-zA-Z0-9._-]*) echo "Invalid remote_host" >&2; exit 1 ;;
+esac
+
+case "$INPUT_REMOTE_USER" in
+    ''|-*|*[[:space:][:cntrl:]/:]*) echo "Invalid remote_user" >&2; exit 1 ;;
+esac
+
+case "${INPUT_LOG_LEVEL:-ERROR}" in
+    *[!a-zA-Z0-9]*) echo "Invalid log_level" >&2; exit 1 ;;
+esac

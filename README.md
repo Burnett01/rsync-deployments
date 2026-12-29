@@ -15,18 +15,18 @@ The base-image of this action is very small and based on **Alpine 3.25.0** (no c
 Alpine version: [3.25.0](https://alpinelinux.org/posts/alpine-3.25.0-released/)
 Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2)
 
-## Current Version: v10 (10.0.0)
+## Current Version: v10 (10.0.1)
 
 ### Release channels:
 
 | Version | Purpose          | Immutable  | 
 | ------- | ------------------ | ------------------ |
 | ``@v10`` (recommended, LTS)  |  latest MAJOR (pointer to 10.MINOR.PATCH) | no |
-| ``@10.0.0``  | latest MAJOR+MINOR+PATCH | yes |
+| ``@10.0.1``  | latest MAJOR+MINOR+PATCH | yes |
 | ``@v9`` | previous MAJOR (pointer to 9.MINOR.PATCH) | no |
-| ``@9.0.4``  | previous MAJOR+MINOR+PATCH | yes |
+| ``@9.0.5``  | previous MAJOR+MINOR+PATCH | yes |
 | ``@v8`` (ESU)  | ESU MAJOR (pointer to 8.MINOR.PATCH) | no |
-| ``@8.0.5``  | ESU MAJOR+MINOR+PATCH | yes |
+| ``@8.0.6``  | ESU MAJOR+MINOR+PATCH | yes |
 
 You can also use ``@latest`` which always points to the latest MAJOR (currently ``v10``).
 
@@ -227,6 +227,18 @@ See [#49](https://github.com/Burnett01/rsync-deployments/issues/49) and [#24](ht
 
 ## Advanced Rsync switches/flags/options
 
+Use trusted workflow configuration for `switches` and `rsh`. Both allow options
+that can run programs. Keep the destination, credentials, host keys and paths
+under trusted control too.
+
+**Never pass raw event metadata into a deployment!**
+
+The action splits `switches` using shell-style quotes and escapes, then invokes
+rsync directly. For example, `--filter="- build files/*"` stays one argument.
+There is no local shell expansion of variables, globs or command substitutions.
+Paths are passed literally to rsync. Remove any extra shell quotes embedded in
+path values. Rsync and SSH still interpret their own options and remote syntax.
+
 For advanced rsync configuration options and switches, refer to the [rsync manual](https://linux.die.net/man/1/rsync).
 
 ---
@@ -317,6 +329,18 @@ sudo apk add rsync
 
 ## Versions
 
+## Version 10.0.0
+
+Check here: 
+
+- https://github.com/Burnett01/rsync-deployments/tree/10.0.0  (alpine 3.25.0)
+
+## Version 9.0.5
+
+Check here: 
+
+- https://github.com/Burnett01/rsync-deployments/tree/9.0.5  (alpine 3.24.4)
+
 ## Version 9.0.4
 
 Check here: 
@@ -347,6 +371,12 @@ Check here:
 Check here: 
 
 - https://github.com/Burnett01/rsync-deployments/tree/9.0.0  (alpine 3.24.1)
+
+## Version 8.0.6
+
+Check here: 
+
+- https://github.com/Burnett01/rsync-deployments/tree/8.0.6  (alpine 3.23.4)
 
 ## Version 8.0.5
 
@@ -466,6 +496,8 @@ Please note that version 1.0 has reached end of life state.
 
 + This project is a fork of [Contention/rsync-deployments](https://github.com/Contention/rsync-deployments)
 + docker-rsync [JoshPiper/rsync-docker](https://github.com/JoshPiper/rsync-docker)
+
++ Special thanks to Willie Zhang (@NotWeelee) for helping improve security
 
 ---
 
