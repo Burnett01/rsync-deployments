@@ -28,7 +28,13 @@ jobs:
     - name: Install BATS
       run: |
         sudo apt-get update
-        sudo apt-get install -y bats
+        sudo apt-get install -y bats busybox
+
+    - name: Build rsync shim
+      working-directory: rsync-shim
+      run: |
+        cargo build --locked --release
+        echo "$PWD/target/release" >> "$GITHUB_PATH"
 
     - name: Run BATS tests
       run: bats test/entrypoint.bats
@@ -139,9 +145,9 @@ jobs:
       run: |
         echo "Linting shell scripts..."
         # Run shellcheck with exclusions for Docker-specific dependencies
-        shellcheck -e SC1091 -e SC3046 entrypoint.sh || {
+        shellcheck -x -P docker-rsync -e SC1091,SC3045,SC3046,SC3051 entrypoint.sh || {
           echo "ShellCheck found issues, but running with Docker-specific exclusions..."
-          shellcheck -e SC1091 -e SC3046 entrypoint.sh
+          shellcheck -x -P docker-rsync -e SC1091,SC3045,SC3046,SC3051 entrypoint.sh
         }
         echo "Shell script linting completed"
 

@@ -3,7 +3,7 @@
 set -eu
 
 if [ ! -f "$HOME/.ssh/known_hosts" ]; then
-    touch $HOME/.ssh/known_hosts
+    touch "$HOME/.ssh/known_hosts"
 fi
 
-chmod 600 $HOME/.ssh/known_hosts
+chmod 600 "$HOME/.ssh/known_hosts"
