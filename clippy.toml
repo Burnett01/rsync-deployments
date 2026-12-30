@@ -1,0 +1,2 @@
+# Failed test fails immediately.
+allow-unwrap-in-tests = true
