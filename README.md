@@ -22,7 +22,7 @@ Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2)
 
 Rust version: 1.85
 
-## Current Version: v27 (27.0.0-preview)
+### Current Version: v27 (27.0.0-preview)
 
 ### Release channels:
 
