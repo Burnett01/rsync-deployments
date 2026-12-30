@@ -14,11 +14,11 @@ inputs:
     required: false
     default: 'false'
   known_hosts:
-    description: 'Enables strict host keys checking against the hostkey you set.'
+    description: 'Trusted SSH host keys, one per line. Required unless verification is explicitly disabled.'
     required: false
     default: ''
-  strict_hostkeys_checking:
-    description: 'DEPRECATED: Controls strict host keys checking'
+  allow_insecure_host_key:
+    description: 'Allow an unverified SSH server only when known_hosts is empty. Unsafe.'
     required: false
     default: 'false'
   path:
