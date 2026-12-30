@@ -364,8 +364,9 @@ sudo apk add rsync
 
 ## Acknowledgements
 
-+ This project is a fork of [Contention/rsync-deployments](https://github.com/Contention/rsync-deployments)
-+ docker-rsync [JoshPiper/rsync-docker](https://github.com/JoshPiper/rsync-docker)
++ From version v1 to v10 this project was a fork of [Contention/rsync-deployments](https://github.com/Contention/rsync-deployments)
+
++ From version v4 to v10 this project was using docker-rsync [JoshPiper/rsync-docker](https://github.com/JoshPiper/rsync-docker)
 
 + Special thanks to Willie Zhang ([@NotWeelee](https://github.com/NotWeelee)) for helping improve security.
 
