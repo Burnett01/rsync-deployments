@@ -4,7 +4,7 @@ permissions:
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, preview-v27 ]
   pull_request:
     branches: [ master ]
 
