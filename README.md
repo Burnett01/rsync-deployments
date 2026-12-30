@@ -6,8 +6,7 @@
 [![Dependabot Updates](https://github.com/Burnett01/rsync-deployments/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/Burnett01/rsync-deployments/actions/workflows/dependabot/dependabot-updates)
 
 
-This Rust cross-platform GitHub Action deploys local files located in [`path`](#inputs) (relative to  `GITHUB_WORKSPACE`),
-to a remote folder via rsync over ssh. 
+This Rust cross-platform GitHub Action deploys local files located in [`path`](#inputs) (relative to  `GITHUB_WORKSPACE`),<br>to a remote folder via rsync over ssh. 
 
 Use this action in a CI/CD workflow which leaves deployable code in `GITHUB_WORKSPACE`,
 such [actions/checkout](https://github.com/actions/checkout).
@@ -16,11 +15,7 @@ The base/build-image of this action is very small and based on Alpine (no cache)
 
 The runtime-image is from scratch (no distro) which results in a safe non-shell environment.
 
-Alpine version: [3.25.0](https://alpinelinux.org/posts/alpine-3.25.0-released/)
-
-Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2)
-
-Rust version: 1.85
+Alpine version: [3.25.0](https://alpinelinux.org/posts/alpine-3.25.0-released/) | Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2) | Rust version: 1.85
 
 ### Current Version: v27 (27.0.0-preview)
 
