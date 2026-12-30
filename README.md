@@ -6,23 +6,30 @@
 [![Dependabot Updates](https://github.com/Burnett01/rsync-deployments/actions/workflows/dependabot/dependabot-updates/badge.svg)](https://github.com/Burnett01/rsync-deployments/actions/workflows/dependabot/dependabot-updates)
 
 
-This cross-platform GitHub Action deploys files in [`path`](#inputs) (relative to  `GITHUB_WORKSPACE`) to a remote folder via rsync over ssh. 
+This Rust cross-platform GitHub Action deploys local files located in [`path`](#inputs) (relative to  `GITHUB_WORKSPACE`),
+to a remote folder via rsync over ssh. 
 
-Use this action in a CD workflow which leaves deployable code in `GITHUB_WORKSPACE`, such [actions/checkout](https://github.com/actions/checkout).
+Use this action in a CI/CD workflow which leaves deployable code in `GITHUB_WORKSPACE`,
+such [actions/checkout](https://github.com/actions/checkout).
 
-The base-image of this action is very small and based on **Alpine 3.25.0** (no cache) which results in fast deployments.
+The base/build-image of this action is very small and based on Alpine (no cache). 
+
+The runtime-image is from scratch (no distro) which results in a safe non-shell environment.
 
 Alpine version: [3.25.0](https://alpinelinux.org/posts/alpine-3.25.0-released/)
+
 Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2)
 
-## Current Version: v27 (27.0.0)
+Rust version: 1.85
+
+## Current Version: v27 (27.0.0-preview)
 
 ### Release channels:
 
 | Version | Purpose          | Runtime  |  Docs  | Immutable  |
 | ------- | ------------------ | ------------------ | ------------------ | ------------------ |
 |**``@v27`` (``@latest``) (current LTS)** | **pointer to 27.MINOR.PATCH** | **Rust** | **x** | **no**|
-| ``@27.0.0``  | 27.MINOR.PATCH |  |  | yes |
+| ``@27.0.0-preview``  | 27.MINOR.PATCH |  |  | yes |
 | ``@v10`` (previous LTS)  | pointer to 10.MINOR.PATCH | Shell (ash) | x | no |
 | ``@10.0.1``  | 10.MINOR.PATCH |  | | yes |
 | ``@v9`` (maintenance) | pointer to 9.MINOR.PATCH | Shell (ash) | x | no |
@@ -34,7 +41,37 @@ Check [SECURITY.md](SECURITY.md) for support cycles.
 
 ---
 
-## How it works
+## Get started / How it works
+
+This action needs secret variables for the ssh public host key, host, port, user and private key of your key pair. The public key part should be added to the authorized_keys file on the server that receives the deployment. The secret variables should be set in the Github secrets section of your org/repo.
+
+> Always use secrets when dealing with sensitive inputs!
+
+### 1. Install Rsync on your server, if not done yet.
+
+**Ubuntu/Debian:**
+```bash
+sudo apt-get update && sudo apt-get install rsync
+```
+
+*[Learn more - Install Rsync](#missing-rsync-on-remote-host)*
+
+### 2. Get the public host key of your ssh server:
+
+```sh
+cat /etc/ssh/ssh_host_ed25519_key.pub
+# ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... user@server
+```
+
+and store the output of the public host key in a Github secret (e.g. `REMOTE_HOST_KEYS`).
+
+*[Learn more - Key Pinning](#pinning-trusted-host-keys-known_hosts)*
+
+Also store the host, port, user and private key of your key pair in a Github secret (e.g. `REMOTE_HOST`, `REMOTE_PORT`, `REMOTE_USER`, `REMOTE_PRIVATE_KEY`).
+
+*[Learn more - Key setup](#1-ssh-key-setup)*
+
+### 3. Configure the action:
 
 ```yml
 name: DEPLOY
@@ -47,54 +84,52 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - name: rsync deployments
+    - name: Deployment
       uses: burnett01/rsync-deployments@v27
       with:
-        switches: -avzr --delete
-        path: src/
-        remote_path: ${{ secrets.REMOTE_PATH }} # ex: /var/www/html/
-        remote_host: ${{ secrets.REMOTE_HOST }} # ex: example.com
-        remote_port: ${{ secrets.REMOTE_PORT }} # ex: 22
-        remote_user: ${{ secrets.REMOTE_USER }} # ex: ubuntu
-        remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
-        known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}
+        switches: --archive --verbose --compress       # ex: --dry-run, --delete, ...
+        path: src/                                     # ex: results in ${{ github.workspace }}/src/
+        remote_path: ${{ secrets.REMOTE_PATH }}        # ex: /var/www/html/
+        known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}   # ex: example.com ssh-ed25519 AAAAC3NzaC1lZ...
+        remote_host: ${{ secrets.REMOTE_HOST }}        # ex: example.com
+        remote_port: ${{ secrets.REMOTE_PORT }}        # ex: 22
+        remote_user: ${{ secrets.REMOTE_USER }}        # ex: ubuntu
+        remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}  # ex: -----BEGIN OPENSSH PRIVATE KEY...
 ```
+
+**Done.**
+
+### Or Set up with an agent
+<details>
+<summary>Prompt for Claude, Codex, Cursor, Github Copilot</summary>
+
+> Set up `Burnett01/rsync-deployments@v27` in my GitHub Actions workflow. Review my repository structure, identify the deployment directory, and configure secure SSH deployment using GitHub Secrets and pinned host keys. Follow the action’s README, ask me for any missing deployment details, and explain which secrets I need to configure.
+</details>
+
+---
 
 ## Inputs
 
-- `debug` - Whether to enable debug output. ("true" / "false"). If enabled, log_level is set to "DEBUG". - Default: "false"
+| Input | Description | Default |
+| --- | --- | --- |
+| `debug` | Whether to enable debug output. ("true" / "false"). If enabled, log_level is set to "DEBUG". | `false` |
+| `log_level` | Sets the ssh log-level that is passed via the rsh switch. ("INFO", "ERROR", "FATAL", [more](https://linux.die.net/man/5/ssh_config)) | `ERROR` |
+| `switches`* | The first is for any initial/required rsync flags, eg: `-avzr --delete` | — |
+| `rsh` | Custom remote shell SSH parameters via Rsync. | `''` |
+| `known_hosts`** | Trusted SSH host keys, one per line. [Pinning guide](#pinning-trusted-host-keys-known_hosts) | `''` |
+| `allow_insecure_host_key` | Set to `true` to skip server verification when `known_hosts` is empty. A supplied pin always takes precedence. | `false` |
+| `legacy_allow_rsa_hostkeys` | Enables support for legacy RSA host keys on OpenSSH 8.8+. ("true" / "false") | `false` |
+| `path` | The source path, relative to `GITHUB_WORKSPACE`. | `''` (entire workspace) |
+| `remote_path`* | The deployment target path | — |
+| `remote_host`* | The remote host | — |
+| `remote_port` | The remote port. | `22` |
+| `remote_user`* | The remote user | — |
+| `remote_key`* | The remote ssh private key | — |
+| `remote_key_pass` | The remote ssh private key passphrase (if any) | `''` |
 
-- `log_level` - Sets the ssh log-level that is passed via the rsh switch. ("INFO", "ERROR", "FATAL", [more](https://linux.die.net/man/5/ssh_config)) - Default: "ERROR"
+``* = Required inputs``
 
-- `switches`* - The first is for any initial/required rsync flags, eg: `-avzr --delete`
-
-- `rsh` - Custom remote shell SSH parameters via Rsync.
-
-- `known_hosts` - Trusted SSH host keys, one per line. Required by default. [Pinning guide](#pinning-trusted-host-keys-known_hosts)
-
-- `allow_insecure_host_key` - Set to `true` to skip server verification when `known_hosts` is empty. Defaults to `false`. A supplied pin always takes precedence.
-
-- `legacy_allow_rsa_hostkeys` - Enables support for legacy RSA host keys on OpenSSH 8.8+. ("true" / "false") - Default: "false"
-
-- `path` - The source path. Defaults to GITHUB_WORKSPACE and is relative to it
-
-- `remote_path`* - The deployment target path
-
-- `remote_host`* - The remote host
-
-- `remote_port` - The remote port. Defaults to 22
-
-- `remote_user`* - The remote user
-
-- `remote_key`* - The remote ssh private key
-
-- `remote_key_pass` - The remote ssh private key passphrase (if any)
-
-``* = Required``
-
-## Required secret(s)
-
-This action needs secret variables for the ssh private key of your key pair. The public key part should be added to the authorized_keys file on the server that receives the deployment. The secret variable should be set in the Github secrets section of your org/repo and then referenced as the  `remote_key` input.
+``** = Required unless explicitly disabled via allow_insecure_host_key: true``
 
 > Always use secrets when dealing with sensitive inputs!
 
@@ -112,26 +147,27 @@ on:
   push:
     branches:
     - master
-
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - name: rsync deployments
+    - name: Deployment
       uses: burnett01/rsync-deployments@v27
       with:
-        switches: -avzr --delete
-        path: src/
-        remote_path: ${{ secrets.REMOTE_PATH }} # ex: /var/www/html/
-        remote_host: ${{ secrets.REMOTE_HOST }} # ex: example.com
-        remote_port: ${{ secrets.REMOTE_PORT }} # ex: 22
-        remote_user: ${{ secrets.REMOTE_USER }} # ex: ubuntu
-        remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
-        known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}
+        switches: --archive --verbose --compress       # ex: --dry-run, --delete, ...
+        path: src/                                     # ex: results in ${{ github.workspace }}/src/
+        remote_path: ${{ secrets.REMOTE_PATH }}        # ex: /var/www/html/
+        known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}   # ex: example.com ssh-ed25519 AAAAC3NzaC1lZ...
+        remote_host: ${{ secrets.REMOTE_HOST }}        # ex: example.com
+        remote_port: ${{ secrets.REMOTE_PORT }}        # ex: 22
+        remote_user: ${{ secrets.REMOTE_USER }}        # ex: ubuntu
+        remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}  # ex: -----BEGIN OPENSSH PRIVATE KEY...
 ```
 
 Advanced (with filters etc) use ``switches``:
+
+See [here](#advanced-rsync-switchesflagsoptions) for available flags.
 
 ```yml
 jobs:
@@ -139,10 +175,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - name: rsync deployments
+    - name: Deployment
       uses: burnett01/rsync-deployments@v27
       with:
-        switches: -avzr --delete --exclude="" --include="" --filter=""
+        switches: --archive --verbose --compress --delete --exclude="" --include="" --filter=""
         [...redacted...]
 ```
 
@@ -154,12 +190,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - name: rsync deployments
+    - name: Deployment
       uses: burnett01/rsync-deployments@v10
       with:
         [...redacted...]
-        remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
-        remote_key_pass: ${{ secrets.REMOTE_PRIVATE_KEY_PASS }}
+        remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }} # ex: -----BEGIN OPENSSH PRIVATE KEY...
+        remote_key_pass: ${{ secrets.REMOTE_PRIVATE_KEY_PASS }} # ex: your_key_password
 ```
 
 ---
@@ -186,7 +222,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - name: rsync deployments
+    - name: Deployment
       uses: burnett01/rsync-deployments@v27
       with:
         [...redacted...]
@@ -213,7 +249,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@v7
-    - name: rsync deployments
+    - name: Deployment
       uses: burnett01/rsync-deployments@v27
       with:
         [...redacted...]
