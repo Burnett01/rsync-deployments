@@ -15,22 +15,23 @@ The base-image of this action is very small and based on **Alpine 3.25.0** (no c
 Alpine version: [3.25.0](https://alpinelinux.org/posts/alpine-3.25.0-released/)
 Rsync version: [3.5.2-r1](https://download.samba.org/pub/rsync/NEWS#3.5.2)
 
-## Current Version: v10 (10.0.1)
+## Current Version: v27 (27.0.0)
 
 ### Release channels:
 
-| Version | Purpose          | Immutable  | 
-| ------- | ------------------ | ------------------ |
-| ``@v10`` (recommended, LTS)  |  latest MAJOR (pointer to 10.MINOR.PATCH) | no |
-| ``@10.0.1``  | latest MAJOR+MINOR+PATCH | yes |
-| ``@v9`` | previous MAJOR (pointer to 9.MINOR.PATCH) | no |
-| ``@9.0.5``  | previous MAJOR+MINOR+PATCH | yes |
-| ``@v8`` (ESU)  | ESU MAJOR (pointer to 8.MINOR.PATCH) | no |
-| ``@8.0.6``  | ESU MAJOR+MINOR+PATCH | yes |
-
-You can also use ``@latest`` which always points to the latest MAJOR (currently ``v10``).
+| Version | Purpose          | Runtime  |  Docs  | Immutable  |
+| ------- | ------------------ | ------------------ | ------------------ | ------------------ |
+|**``@v27`` (``@latest``) (current LTS)** | **pointer to 27.MINOR.PATCH** | **Rust** | **x** | **no**|
+| ``@27.0.0``  | 27.MINOR.PATCH |  |  | yes |
+| ``@v10`` (previous LTS)  | pointer to 10.MINOR.PATCH | Shell (ash) | x | no |
+| ``@10.0.1``  | 10.MINOR.PATCH |  | | yes |
+| ``@v9`` (maintenance) | pointer to 9.MINOR.PATCH | Shell (ash) | x | no |
+| ``@9.0.5``  | 9.MINOR.PATCH | | | yes |
+| ``@v8`` (ESU)  | pointer to 8.MINOR.PATCH | Shell (ash) | x | no |
+| ``@8.0.6``  | 8.MINOR.PATCH | | | yes |
 
 Check [SECURITY.md](SECURITY.md) for support cycles.
+
 ---
 
 ## How it works
@@ -47,7 +48,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v10
+      uses: burnett01/rsync-deployments@v27
       with:
         switches: -avzr --delete
         path: src/
@@ -56,6 +57,7 @@ jobs:
         remote_port: ${{ secrets.REMOTE_PORT }} # ex: 22
         remote_user: ${{ secrets.REMOTE_USER }} # ex: ubuntu
         remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
+        known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}
 ```
 
 ## Inputs
@@ -68,9 +70,9 @@ jobs:
 
 - `rsh` - Custom remote shell SSH parameters via Rsync.
 
-- `strict_hostkeys_checking` - Enables support for strict hostkeys (fingerprint) checking. ("true" / "false") - Default: "false" - **DEPRECATED (use 'known_hosts')!**
+- `known_hosts` - Trusted SSH host keys, one per line. Required by default. [Pinning guide](#pinning-trusted-host-keys-known_hosts)
 
-- `known_hosts` - Trusted host keys of the remote server, one per line (pinning). Enables strict hostkeys checking. Takes precedence over `strict_hostkeys_checking` - Default: "" - [See guide](#pinning-trusted-host-keys-known_hosts)
+- `allow_insecure_host_key` - Set to `true` to skip server verification when `known_hosts` is empty. Defaults to `false`. A supplied pin always takes precedence.
 
 - `legacy_allow_rsa_hostkeys` - Enables support for legacy RSA host keys on OpenSSH 8.8+. ("true" / "false") - Default: "false"
 
@@ -117,7 +119,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v10
+      uses: burnett01/rsync-deployments@v27
       with:
         switches: -avzr --delete
         path: src/
@@ -126,6 +128,7 @@ jobs:
         remote_port: ${{ secrets.REMOTE_PORT }} # ex: 22
         remote_user: ${{ secrets.REMOTE_USER }} # ex: ubuntu
         remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}
+        known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}
 ```
 
 Advanced (with filters etc) use ``switches``:
@@ -137,7 +140,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v10
+      uses: burnett01/rsync-deployments@v27
       with:
         switches: -avzr --delete --exclude="" --include="" --filter=""
         [...redacted...]
@@ -163,12 +166,10 @@ jobs:
 
 ## Pinning trusted host keys (known_hosts)
 
-By default the action accepts any host key the server presents. With ``strict_hostkeys_checking: "true"`` (deprecated)
-the key is fetched via `ssh-keyscan` right before the deployment, which only protects against
-the key changing during the run, not against a server that is already spoofed at that moment.
-
-To actually verify the server, pass its host key(s) via ``known_hosts``. The action then enables strict checking and skips `ssh-keyscan`. If the server presents
-a different key, the deployment fails.
+The action checks the server against the keys you supply and fails if
+they are missing or do not match.
+Only use `allow_insecure_host_key: true` in isolated tests where you accept
+the risk of connecting to an impersonated server.
 
 Get the public host key on the server itself (not over the network):
 
@@ -186,7 +187,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v10
+      uses: burnett01/rsync-deployments@v27
       with:
         [...redacted...]
         known_hosts: ${{ secrets.REMOTE_HOST_KEYS }}
@@ -213,7 +214,7 @@ jobs:
     steps:
     - uses: actions/checkout@v7
     - name: rsync deployments
-      uses: burnett01/rsync-deployments@v10
+      uses: burnett01/rsync-deployments@v27
       with:
         [...redacted...]
         legacy_allow_rsa_hostkeys: "true"
@@ -324,171 +325,6 @@ sudo dnf install rsync
 ```bash
 sudo apk add rsync
 ```
-
----
-
-## Versions
-
-## Version 10.0.0
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/10.0.0  (alpine 3.25.0)
-
-## Version 9.0.5
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/9.0.5  (alpine 3.24.4)
-
-## Version 9.0.4
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/9.0.4  (alpine 3.24.4)
-
-## Version 9.0.3
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/9.0.3  (alpine 3.24.3)
-
-## Version 9.0.2
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/9.0.2  (alpine 3.24.2)
-
-
-## Version 9.0.1
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/9.0.1  (alpine 3.24.1)
-
-## Version 9.0.0
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/9.0.0  (alpine 3.24.1)
-
-## Version 8.0.6
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/8.0.6  (alpine 3.23.4)
-
-## Version 8.0.5
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/8.0.5  (alpine 3.23.4)
-
-## Version 8.0.4
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/8.0.4  (alpine 3.23.3)
-
-## Version 8.0.3
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/8.0.3  (alpine 3.23.2)
-
-## Version 8.0.2
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/8.0.2  (alpine 3.23.0)
-
-## Version 8.0.1 (EOL)
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/8.0.1  (alpine 3.23.0)
-
-## Version 8.0.0 (EOL due to regression -> fixed via 8.0.1 & 8.0.2)
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/8.0.0  (alpine 3.23.0)
-
-## Version 7.1.0 (EOL)
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/7.1.0  (alpine 3.22.1)
-  
-
-## Version 7.0.2 (EOL)
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/7.0.2  (alpine 3.22.1)
-  
----
-
-## Version 7.0.0 & 7.0.1 (EOL)
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/7.0.0  (alpine 3.19.1)
-- https://github.com/Burnett01/rsync-deployments/tree/7.0.1  (alpine 3.22.1)
-  
----
-
-## Version 6.0 (EOL)
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/6.0  (alpine 3.17.2)
-
----
-
-## Version 5.0, 5.1 & 5.2 & 5.x (EOL)
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/5.0  (alpine 3.11.x)
-- https://github.com/Burnett01/rsync-deployments/tree/5.1  (alpine 3.14.1)
-- https://github.com/Burnett01/rsync-deployments/tree/5.2  (alpine 3.15.0)
-- https://github.com/Burnett01/rsync-deployments/tree/5.2.1  (alpine 3.16.1)
-- https://github.com/Burnett01/rsync-deployments/tree/5.2.2  (alpine 3.17.2)
-
----
-
-## Version 4.0 & 4.1 (EOL)
-
-Check here: 
-
-- https://github.com/Burnett01/rsync-deployments/tree/4.0
-- https://github.com/Burnett01/rsync-deployments/tree/4.1
-
-Version 4.0 & 4.1 use the ``drinternet/rsync:1.0.1`` base-image.
-
----
-
-## Version 3.0 (EOL)
-
-Check here: https://github.com/Burnett01/rsync-deployments/tree/3.0
-
-Version 3.0 uses the ``alpine:latest`` base-image directly.<br>
-Consider upgrading to 4.0 that uses a docker-image ``drinternet/rsync:1.0.1`` that is<br>
-based on ``alpine:latest``and heavily optimized for rsync.
-
-## Version 2.0 (EOL)
-
-Check here: https://github.com/Burnett01/rsync-deployments/tree/2.0
-
-Version 2.0 uses a larger base-image (``ubuntu:latest``).<br>
-Consider upgrading to 3.0 for even faster deployments.
-
-## Version 1.0 (EOL)
-
-Check here: https://github.com/Burnett01/rsync-deployments/tree/1.0
-
-Please note that version 1.0 has reached end of life state.
 
 ---
 
