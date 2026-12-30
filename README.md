@@ -112,9 +112,9 @@ jobs:
 
 | Input | Description | Default |
 | --- | --- | --- |
-| `switches`* | The first is for any initial/required rsync flags, eg: `-avzr --delete` | — |
-| `path` | The source path, relative to `GITHUB_WORKSPACE`. | `''` (entire workspace) |
-| `remote_path`* | The deployment target path | — |
+| `switches`* | Rsync flags, eg: `-avzr --delete`, [Guide](#advanced-rsync-switchesflagsoptions) | — |
+| `path` | The local source path, relative to `GITHUB_WORKSPACE`. | `''` (entire workspace) |
+| `remote_path`* | The deployment target path, eg ``/var/www/`` | — |
 | `known_hosts`** | Trusted SSH host keys, one per line. [Pinning guide](#pinning-trusted-host-keys-known_hosts) | `''` |
 | `remote_host`* | The remote host | — |
 | `remote_port` | The remote port. | `22` |
@@ -131,15 +131,13 @@ jobs:
 
 ``** = Required unless explicitly disabled via allow_insecure_host_key: true``
 
-> Always use secrets when dealing with sensitive inputs!
+## Example usage
 
 For simplicity, we are using `REMOTE_*` as the secret variables throughout the examples.
 
-## Example usage
+> Always use secrets when dealing with sensitive inputs!
 
-For better **security** always use secrets for remote_host, remote_port, remote_user and remote_path inputs.
-
-Simple:
+**Simple:**
 
 ```yml
 name: DEPLOY
@@ -165,7 +163,7 @@ jobs:
         remote_key: ${{ secrets.REMOTE_PRIVATE_KEY }}  # ex: -----BEGIN OPENSSH PRIVATE KEY...
 ```
 
-Advanced (with filters etc) use ``switches``:
+**Advanced (with filters etc) use ``switches``:**
 
 See [here](#advanced-rsync-switchesflagsoptions) for available flags.
 
@@ -182,7 +180,7 @@ jobs:
         [...redacted...]
 ```
 
-If your private key is passphrase protected you should use:
+**With Passphrase protected private key:**
 
 ```yml
 jobs:
