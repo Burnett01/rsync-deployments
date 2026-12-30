@@ -1,12 +1,3 @@
-# GitHub Actions CI workflow for rsync-deployments
-# This workflow validates the action on every push and pull request by:
-# - Running BATS tests for the entrypoint script
-# - Validating the action.yml definition
-# - Building and testing the Docker image
-# - Checking file structure and permissions
-# - Linting shell scripts
-# - Running a final integration check
-
 name: CI - Validating, Linting, Testing
 permissions:
   contents: read
@@ -20,24 +11,12 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
-    name: Test BATS Suite
+    name: Cargo checks
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
-    - name: Install BATS
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y bats busybox
-
-    - name: Build rsync shim
-      working-directory: rsync-shim
-      run: |
-        cargo build --locked --release
-        echo "$PWD/target/release" >> "$GITHUB_PATH"
-
-    - name: Run BATS tests
-      run: bats test/entrypoint.bats
+    - uses: actions/checkout@v7
+    - run: cargo fmt --check
+    - run: cargo clippy --locked --all-targets -- -D warnings
+    - run: cargo test --locked
 
   validate-action:
     runs-on: ubuntu-latest
@@ -83,89 +62,18 @@ jobs:
 
   docker-build:
     runs-on: ubuntu-latest
-    name: Build Docker Image
-    needs: [validate-action, action-structure]
+    name: Docker SSH integration
+    needs: [test, validate-action]
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
-    - name: Build Docker image
+    - uses: actions/checkout@v7
+    - name: Build action
+      run: docker build --no-cache -t rsync-deployments .
+    - name: Build disposable SSH receiver
       run: |
-        echo "Building Docker image..."
-        docker build -t rsync-deployments . --no-cache
-        echo "Docker image built successfully"
-
-  action-structure:
-    runs-on: ubuntu-latest
-    name: Validate Action Structure
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
-    - name: Check required files
-      run: |
-        echo "Checking required files exist..."
-        
-        # Check all required files exist
-        required_files=("action.yml" "Dockerfile" "entrypoint.sh")
-        for file in "${required_files[@]}"; do
-          if [ ! -f "$file" ]; then
-            echo "Error: Required file $file not found"
-            exit 1
-          fi
-          echo "✓ $file exists"
-        done
-        
-        # Check entrypoint is executable
-        if [ ! -x "entrypoint.sh" ]; then
-          echo "Error: entrypoint.sh is not executable"
-          exit 1
-        fi
-        echo "✓ entrypoint.sh is executable"
-        
-        # Check basic script syntax
-        bash -n entrypoint.sh
-        echo "✓ entrypoint.sh has valid syntax"
-        
-        echo "All structure checks passed!"
-
-  lint-shell:
-    runs-on: ubuntu-latest
-    name: Lint Shell Scripts
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
-    - name: Install ShellCheck
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y shellcheck
-
-    - name: Lint entrypoint.sh
-      run: |
-        echo "Linting shell scripts..."
-        # Run shellcheck with exclusions for Docker-specific dependencies
-        shellcheck -x -P docker-rsync -e SC1091,SC3045,SC3046,SC3051 entrypoint.sh || {
-          echo "ShellCheck found issues, but running with Docker-specific exclusions..."
-          shellcheck -x -P docker-rsync -e SC1091,SC3045,SC3046,SC3051 entrypoint.sh
-        }
-        echo "Shell script linting completed"
-
-  integration-check:
-    runs-on: ubuntu-latest
-    name: Integration Check
-    needs: [test, validate-action, docker-build, action-structure, lint-shell]
-    steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
-    - name: Final integration check
-      run: |
-        echo "All CI jobs completed successfully!"
-        echo "✅ BATS tests passed"
-        echo "✅ Action definition validated"
-        echo "✅ Docker image built and tested"
-        echo "✅ File structure validated"
-        echo "✅ Shell scripts linted"
-        echo ""
-        echo "🎉 rsync-deployments action is ready for use!"
+        docker build --target base -t rsync-test-base .
+        docker build -t rsync-test-server - <<'EOF'
+        FROM rsync-test-base
+        RUN apk add --no-cache openssh-server rsync
+        EOF
+    - name: Run Docker integration tests
+      run: cargo test --locked --test docker -- --ignored --test-threads=3
