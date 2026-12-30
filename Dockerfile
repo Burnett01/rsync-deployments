@@ -1,20 +1,19 @@
+# Base image.
 FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS base
 
-# Build-stage for own rsync wrapper (shim), to preserve quoted arguments
-# and invoke rsync without shell evaluation.
-# This is the first step migrating the action to Rust in the next major,
-# while keeping backwards compatibility to v9, v10.
+# Build-stage.
 FROM base AS build
 
 RUN apk add --no-cache cargo rust gcc musl-dev
 
 WORKDIR /build
 
-COPY rsync-shim/Cargo.toml rsync-shim/Cargo.lock ./
-COPY rsync-shim/src ./src
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
 
 RUN cargo test --locked && cargo build --locked --release
 
+# Dependencies-stage.
 FROM base AS deps
 
 # Add Alpine edge branch as tagged repository for rsync.
@@ -23,20 +22,37 @@ RUN printf '%s\n' \
     '@edge https://dl-cdn.alpinelinux.org/alpine/edge/community' \
     >> /etc/apk/repositories
 
-# Install rsync from Alpine edge branch for latest upstream security patches.
-# Other packages are installed from Alpine 3.25.0 branch.
-RUN apk update && apk add --no-cache --upgrade 'rsync@edge>=3.5.2-r1' 'openssh-client-default@edge>=10.6_p2-r1' openssl busybox libgcc
+# Keep the release requirements from Alpine edge and use the base for other libraries.
+RUN apk add --no-cache --upgrade \
+    'rsync@edge>=3.5.2-r1' \
+    'openssh-client-default@edge>=10.6_p2-r1' \
+    libgcc
 
-RUN rm -rf /var/cache/apk/*
+COPY --from=build /build/target/release/rsync-deploy /usr/local/bin/rsync-deploy
 
-COPY docker-rsync/* /bin/
-RUN chmod +x /bin/agent-* /bin/ssh-* /bin/hosts-*
+# Setup the required directories and users for the OpenSSH runtime.
+# The Rust session creates its private files in /tmp.
+RUN mkdir -p /runtime/etc /runtime/root /runtime/tmp && \
+    chmod 700 /runtime/root && chmod 1777 /runtime/tmp && \
+    echo 'root:x:0:0:root:/root:/sbin/nologin' > /runtime/etc/passwd && \
+    echo 'root:x:0:' > /runtime/etc/group
 
-FROM deps AS runtime
+# Collect the musl loader and shared libraries for this target architecture.
+# Dereference symlinks so each requested library name works in the empty image.
+RUN set -eu; \
+    for file in /usr/local/bin/rsync-deploy /usr/bin/rsync \
+                /usr/bin/ssh /usr/bin/ssh-agent /usr/bin/ssh-add; do \
+        cp -L --parents "$file" /runtime; \
+        ldd "$file" >> /tmp/linked; \
+    done; \
+    awk '$1 ~ /^\// {print $1} $3 ~ /^\// {print $3}' /tmp/linked > /tmp/libraries; \
+    sort -u /tmp/libraries > /tmp/required; \
+    test -s /tmp/required; \
+    while read -r lib; do cp -L --parents "$lib" /runtime; done < /tmp/required
 
-COPY --from=build /build/target/release/rsync-shim /usr/local/bin/rsync-shim
+# Runtime-stage.
+FROM scratch AS runtime
 
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+COPY --from=deps /runtime/ /
 
-ENTRYPOINT ["/entrypoint.sh"]
+ENTRYPOINT ["/usr/local/bin/rsync-deploy"]
