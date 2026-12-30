@@ -112,20 +112,20 @@ jobs:
 
 | Input | Description | Default |
 | --- | --- | --- |
-| `debug` | Whether to enable debug output. ("true" / "false"). If enabled, log_level is set to "DEBUG". | `false` |
-| `log_level` | Sets the ssh log-level that is passed via the rsh switch. ("INFO", "ERROR", "FATAL", [more](https://linux.die.net/man/5/ssh_config)) | `ERROR` |
 | `switches`* | The first is for any initial/required rsync flags, eg: `-avzr --delete` | — |
-| `rsh` | Custom remote shell SSH parameters via Rsync. | `''` |
-| `known_hosts`** | Trusted SSH host keys, one per line. [Pinning guide](#pinning-trusted-host-keys-known_hosts) | `''` |
-| `allow_insecure_host_key` | Set to `true` to skip server verification when `known_hosts` is empty. A supplied pin always takes precedence. | `false` |
-| `legacy_allow_rsa_hostkeys` | Enables support for legacy RSA host keys on OpenSSH 8.8+. ("true" / "false") | `false` |
 | `path` | The source path, relative to `GITHUB_WORKSPACE`. | `''` (entire workspace) |
 | `remote_path`* | The deployment target path | — |
+| `known_hosts`** | Trusted SSH host keys, one per line. [Pinning guide](#pinning-trusted-host-keys-known_hosts) | `''` |
 | `remote_host`* | The remote host | — |
 | `remote_port` | The remote port. | `22` |
 | `remote_user`* | The remote user | — |
 | `remote_key`* | The remote ssh private key | — |
 | `remote_key_pass` | The remote ssh private key passphrase (if any) | `''` |
+| `allow_insecure_host_key` | Set to `true` to skip server verification when `known_hosts` is empty. A supplied pin always takes precedence. | `false` |
+| `legacy_allow_rsa_hostkeys` | Enables support for legacy RSA host keys on OpenSSH 8.8+. ("true" / "false") | `false` |
+| `rsh` | Custom remote shell SSH parameters via Rsync. | `''` |
+| `log_level` | Sets the ssh log-level that is passed via the rsh switch. ("INFO", "ERROR", "FATAL", [more](https://linux.die.net/man/5/ssh_config)) | `ERROR` |
+| `debug` | Whether to enable debug output. ("true" / "false"). If enabled, log_level is set to "DEBUG". | `false` |
 
 ``* = Required inputs``
 
