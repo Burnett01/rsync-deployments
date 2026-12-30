@@ -3,4 +3,4 @@ LICENSE
 *.md
 .git*
 .github*
-rsync-shim/target/
+**/target/
